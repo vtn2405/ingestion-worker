@@ -106,6 +106,16 @@ async def get_job_status(job_id: str):
     
     return job_store[job_id]
 
+@app.get("/api/transcript/{video_id}")
+async def get_transcript_data(video_id: str, lang: str = "en"):
+    """
+    Retrieve the raw transcript data for a completed video ingestion.
+    """
+    transcript = get_cached_transcript(video_id, lang)
+    if not transcript:
+        raise HTTPException(status_code=404, detail="Transcript not found or not ready yet")
+    return transcript
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}
