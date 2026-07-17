@@ -30,6 +30,7 @@ class AsrApiProvider(TranscriptProvider):
                 "yt-dlp",
                 "-f", "bestaudio[ext=m4a]/bestaudio",
                 "--extract-audio",
+                "--extractor-args", "youtube:player_client=android,web",
                 "-o", output_template,
                 f"https://www.youtube.com/watch?v={video_id}"
             ]
