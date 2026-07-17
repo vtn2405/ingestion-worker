@@ -3,8 +3,8 @@ from pydantic import BaseModel
 import uuid
 import time
 import logging
-from .pipeline import fetch_transcript_with_fallback
-from .cache import get_cached_transcript, set_cached_transcript
+from pipeline import fetch_transcript_with_fallback
+from cache import get_cached_transcript, set_cached_transcript
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

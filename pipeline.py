@@ -1,8 +1,8 @@
 import logging
 from typing import Tuple, List, Dict, Any
-from .providers.youtube_api import YouTubeApiProvider
-from .providers.managed_endpoint import ManagedEndpointProvider
-from .providers.asr_api import AsrApiProvider
+from providers.youtube_api import YouTubeApiProvider
+from providers.managed_endpoint import ManagedEndpointProvider
+from providers.asr_api import AsrApiProvider
 
 logger = logging.getLogger(__name__)
 
