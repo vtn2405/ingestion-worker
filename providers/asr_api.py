@@ -28,9 +28,8 @@ class AsrApiProvider(TranscriptProvider):
             logger.info(f"[Phase 1] Downloading audio for {video_id} using yt-dlp")
             cmd = [
                 "yt-dlp",
-                "-f", "bestaudio[ext=m4a]/bestaudio",
+                "-f", "ba/b",
                 "--extract-audio",
-                "--extractor-args", "youtube:player_client=android,web",
                 "-o", output_template,
                 f"https://www.youtube.com/watch?v={video_id}"
             ]
