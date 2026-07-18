@@ -5,6 +5,7 @@ import time
 import logging
 from pipeline import fetch_transcript_with_fallback
 from cache import get_cached_transcript, set_cached_transcript
+from providers.errors import TranscriptDomainError
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -19,9 +20,10 @@ class IngestRequest(BaseModel):
 class JobStatusResponse(BaseModel):
     job_id: str
     video_id: str
-    status: str # pending, fetching, normalizing, outlining, ready, failed
-    source: str | None = None # cache | provider_a | provider_b | provider_c
+    status: str  # pending, fetching, ready, failed
+    source: str | None = None  # cache | provider_a | provider_b
     error: str | None = None
+    error_code: str | None = None  # Domain-level code for UI: VIDEO_HAS_NO_CAPTIONS, etc.
 
 # In-memory store for active jobs (MVP idempotency)
 # Key: f"{video_id}_{language}"
@@ -38,19 +40,30 @@ async def process_ingestion(job_id: str, request: IngestRequest):
     try:
         job_store[job_id]["status"] = "fetching"
         logger.info(f"Job {job_id}: Started fetching for {request.video_id}")
-        
-        transcript_data, source = await fetch_transcript_with_fallback(request.video_id, request.language_preference)
-        
+
+        transcript_data, source = await fetch_transcript_with_fallback(
+            request.video_id, request.language_preference
+        )
+
         # Save to cache
         set_cached_transcript(request.video_id, request.language_preference, transcript_data)
-        
+
         job_store[job_id]["status"] = "ready"
         job_store[job_id]["source"] = source
         logger.info(f"Job {job_id}: Completed successfully from {source}")
+
+    except TranscriptDomainError as e:
+        # Structured domain error — frontend can read error_code for specific messaging
+        job_store[job_id]["status"] = "failed"
+        job_store[job_id]["error"] = str(e)
+        job_store[job_id]["error_code"] = e.code
+        logger.warning(f"Job {job_id}: Domain error [{e.code}] — {e}")
+
     except Exception as e:
         job_store[job_id]["status"] = "failed"
         job_store[job_id]["error"] = str(e)
-        logger.error(f"Job {job_id}: Failed with error {e}")
+        job_store[job_id]["error_code"] = "PROVIDER_TEMPORARILY_UNAVAILABLE"
+        logger.error(f"Job {job_id}: Unexpected error — {e}")
     finally:
         # Cleanup active job map so future requests can trigger again if needed
         # (Though usually cache will catch it next time)
@@ -92,7 +105,8 @@ async def ingest_video(request: IngestRequest, background_tasks: BackgroundTasks
         "video_id": request.video_id,
         "status": "pending",
         "source": None,
-        "error": None
+        "error": None,
+        "error_code": None,
     }
     
     background_tasks.add_task(process_ingestion, job_id, request)
